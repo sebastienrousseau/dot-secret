@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2026 Sebastien Rousseau
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Packed two times, compared, and tried in a dot without it, on Linux and macOS.
+  part:
+    name: Part
+    uses: sebastienrousseau/dotfiles/.github/workflows/reusable-part-check.yml@dae518ee9cce3acbd62c38d6a6d5b369b11ddde4
+    with:
+      part: secret
+      dot: dae518ee9cce3acbd62c38d6a6d5b369b11ddde4
+
+  scripts:
+    name: Scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - run: go install mvdan.cc/sh/v3/cmd/shfmt@v3.13.1 && PATH="$(go env GOPATH)/bin:$PATH" scripts/lint.sh
+      - name: The version is the same everywhere
+        run: |
+          scripts/version.sh check
+          scripts/dot-commit.sh check

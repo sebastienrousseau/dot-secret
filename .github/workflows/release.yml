@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2026 Sebastien Rousseau
+
+# A release from a signed tag vX.Y.Z. The workflow of dotfiles packs the part
+# two times, compares, tries it in a dot, signs the checksums (keyless,
+# Sigstore), has GitHub attest the file, and leaves a draft for the owner.
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  part:
+    name: Part
+    permissions:
+      contents: write # make the draft
+      id-token: write # sign without a key
+      attestations: write # say which workflow made the file
+    uses: sebastienrousseau/dotfiles/.github/workflows/reusable-part-release.yml@dae518ee9cce3acbd62c38d6a6d5b369b11ddde4
+    with:
+      part: secret
+      dot: dae518ee9cce3acbd62c38d6a6d5b369b11ddde4
